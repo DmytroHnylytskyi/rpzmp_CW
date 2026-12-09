@@ -1,0 +1,69 @@
+erDiagram
+    recipes {
+        TEXT id PK
+        TEXT title
+        TEXT subtitle
+        TEXT description
+        TEXT category
+        TEXT cuisine
+        TEXT difficulty
+        INTEGER prepTimeMinutes
+        INTEGER cookTimeMinutes
+        INTEGER defaultServings
+        INTEGER caloriesPerServing
+        INTEGER proteinGrams
+        INTEGER fatGrams
+        INTEGER carbsGrams
+        TEXT imageUrl
+        TEXT videoUrl
+        TEXT sourceName
+        TEXT sourceUrl
+        INTEGER isFavorite
+        INTEGER isUserCreated
+        REAL rating
+        TEXT dietaryTagsCsv
+        INTEGER updatedAtMs
+    }
+
+    recipe_ingredients {
+        TEXT id PK
+        TEXT recipeId FK
+        INTEGER sortOrder
+        TEXT name
+        REAL amount
+        TEXT unit
+        TEXT groupName
+        INTEGER isOptional
+    }
+
+    recipe_steps {
+        TEXT id PK
+        TEXT recipeId FK
+        INTEGER stepNumber
+        TEXT title
+        TEXT instruction
+        INTEGER timerSeconds
+        TEXT tip
+    }
+
+    recipe_notes {
+        TEXT recipeId PK,FK
+        TEXT noteText
+        INTEGER personalRating
+        INTEGER updatedAtMs
+    }
+
+    shopping_items {
+        TEXT id PK
+        TEXT name
+        REAL amount
+        TEXT unit
+        TEXT groupName
+        TEXT recipeTitle
+        INTEGER isChecked
+        INTEGER createdAtMs
+    }
+
+    recipes ||--o{ recipe_ingredients : "ON DELETE CASCADE"
+    recipes ||--o{ recipe_steps : "ON DELETE CASCADE"
+    recipes ||--o| recipe_notes : "ON DELETE CASCADE"

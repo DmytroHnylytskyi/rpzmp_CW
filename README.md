@@ -13,10 +13,17 @@
 - **Розділ 3:** Інтерфейс на `Jetpack Compose` та `Material Design 3` у темній бежевій палітрі з власним набором із 30 векторних SVG-іконок.
 - **Розділ 4:** Моделі даних рецептів, інгредієнтів, кроків, таймерів, списку покупок та вподобань; доменна логіка масштабування порцій, фільтрації та валідації.
 
+## Етап 2 (розділи 5–8)
+
+- **Розділ 5:** Механізми отримання та оновлення даних за стратегією Offline-First (`OfflineFirstRecipeRepository`, `Retrofit`, `OkHttp`, `ConnectivityManager` / `NetworkMonitor`, `StateFlow`).
+- **Розділ 6:** Локальна реляційна база даних `Room` (5 таблиць; каскадне видалення для дочірніх таблиць інгредієнтів, кроків і нотаток; 3 DAO-інтерфейси; початкове заповнення) та сховище налаштувань `Preferences DataStore`.
+- **Розділ 7:** Інтеграція сторонніх сервісів — каталог рецептів `TheMealDB REST API`, перегляд відеоінструкцій `YouTube` через `ACTION_VIEW` та фонові сповіщення кухонних таймерів через `WorkManager` і `NotificationCompat`.
+- **Розділ 8:** Проєктування архітектури серверного модуля `:server` (`Ktor 3.1.2` + `Netty`, `PBKDF2WithHmacSHA256`, `JWT HS256`, `StatusPages`, `CORS`, маршрути `/api/health`, `/api/info`, `/api/session/check` і контракти репозиторіїв).
+
 ## Збірка та тестування
 
 ```bash
-./gradlew testDebugUnitTest
-./gradlew assembleDebug
-./gradlew lintDebug
+./gradlew :app:testDebugUnitTest :server:test
+./gradlew :app:assembleDebug
+./gradlew :app:lintDebug
 ```

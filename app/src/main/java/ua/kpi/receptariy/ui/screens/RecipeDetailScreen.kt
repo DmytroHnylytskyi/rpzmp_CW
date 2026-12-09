@@ -52,6 +52,7 @@ import ua.kpi.receptariy.data.model.Ingredient
 import ua.kpi.receptariy.data.model.Recipe
 import ua.kpi.receptariy.ui.components.EmptyStatePanel
 import ua.kpi.receptariy.ui.components.MetaBadge
+import ua.kpi.receptariy.ui.components.ReceptariyTextField
 import ua.kpi.receptariy.ui.components.RecipeCoverImage
 import ua.kpi.receptariy.ui.components.SectionHeader
 import ua.kpi.receptariy.ui.components.VectorIcon
@@ -62,11 +63,13 @@ import java.util.Locale
 @Composable
 fun RecipeDetailScreen(
     recipe: Recipe?,
+    savedNote: String,
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
     onStartCookingMode: (Int) -> Unit,
     onAddIngredientsToShopping: (List<Ingredient>) -> Unit,
     onStartStepTimer: (label: String, seconds: Int) -> Unit,
+    onSaveNote: (String) -> Unit,
     onEditRecipe: () -> Unit,
     onDeleteRecipe: () -> Unit
 ) {
@@ -438,6 +441,46 @@ fun RecipeDetailScreen(
                                 modifier = Modifier.padding(10.dp)
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            var noteDraft by remember(recipe.id, savedNote) { mutableStateOf(savedNote) }
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Особиста нотатка (Room БД)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    ReceptariyTextField(
+                        value = noteDraft,
+                        onValueChange = { noteDraft = it },
+                        label = "Коментар до рецепта або корекція пропорцій",
+                        singleLine = false,
+                        minLines = 2
+                    )
+                    OutlinedButton(
+                        onClick = { onSaveNote(noteDraft) },
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        VectorIcon(R.drawable.ic_check, null, size = 16.dp, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Зберегти нотатку", color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

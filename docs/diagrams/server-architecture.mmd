@@ -1,0 +1,29 @@
+flowchart TB
+    Client["Android-клієнт (:app)\nRetrofit2 + Bearer JWT"] -->|"HTTP / JSON"| Engine["Ktor Embedded Server\n(Netty Engine, порт 8080)"]
+
+    subgraph Pipeline["Конвеєр обробки запитів Ktor"]
+        Log["CallLogging\n(Журналювання запитів)"]
+        CORS["CORS Plugin\n(Політики доступу)"]
+        Status["StatusPages\n(Обробка винятків 400/401/404/409/500)"]
+        Json["ContentNegotiation\n(Серіалізація Gson)"]
+        Jwt["Authentication JWT\n(HS256, JwtTokenService)"]
+    end
+
+    subgraph Routes["Маршрути REST API (/api)"]
+        Public["Публічні маршрути\n/health, /info, /auth/register, /auth/login"]
+        Protected["Захищені маршрути (JWT)\n/session/check, /recipes, /favorites,\n/preferences, /shopping-list, /reviews"]
+    end
+
+    subgraph DomainServer["Шар безпеки та сховища"]
+        Hasher["PasswordHasher\n(PBKDF2WithHmacSHA256)"]
+        Contracts["Контракти репозиторіїв\nUser / Recipe / Sync Repository"]
+        ServerDB[("Серверна БД\nSQLite (Exposed)")]
+    end
+
+    Engine --> Log --> CORS --> Status --> Json --> Jwt
+    Jwt --> Public
+    Jwt --> Protected
+    Public --> Hasher
+    Public --> Contracts
+    Protected --> Contracts
+    Contracts --> ServerDB

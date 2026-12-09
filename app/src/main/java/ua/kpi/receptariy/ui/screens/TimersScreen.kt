@@ -1,5 +1,9 @@
 package ua.kpi.receptariy.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,11 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import ua.kpi.receptariy.R
 import ua.kpi.receptariy.data.domain.RecipeValidator
 import ua.kpi.receptariy.data.model.CookingTimer
 import ua.kpi.receptariy.data.model.TimerStatus
+import ua.kpi.receptariy.data.notifications.TimerNotificationHelper
 import ua.kpi.receptariy.ui.components.EmptyStatePanel
 import ua.kpi.receptariy.ui.components.ReceptariyTextField
 import ua.kpi.receptariy.ui.components.SectionHeader
@@ -53,6 +59,13 @@ fun TimersScreen(
     var minutes by remember { mutableStateOf("10") }
     var seconds by remember { mutableStateOf("0") }
     var error by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    var canNotify by remember { mutableStateOf(TimerNotificationHelper.canPostNotifications(context)) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        canNotify = granted || TimerNotificationHelper.canPostNotifications(context)
+    }
 
     val presets = listOf(
         "Чай / заварювання" to 3 * 60,
@@ -67,6 +80,46 @@ fun TimersScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (!canNotify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            item {
+                Card(
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Сповіщення таймера вимкнено",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Надайте дозвіл для фонових сигналів WorkManager після завершення відліку.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Button(
+                            onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Text("Дозволити")
+                        }
+                    }
+                }
+            }
+        }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader(title = "Швидкі пресети")

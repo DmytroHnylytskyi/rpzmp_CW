@@ -25,4 +25,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Receptariy"
-include(":app")
+include(":app", ":server")

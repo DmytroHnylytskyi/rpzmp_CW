@@ -1,5 +1,6 @@
 package ua.kpi.receptariy
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,9 +29,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -40,6 +43,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import ua.kpi.receptariy.data.notifications.TimerNotificationHelper
+import ua.kpi.receptariy.di.AppContainer
 import ua.kpi.receptariy.navigation.Screen
 import ua.kpi.receptariy.ui.components.VectorIcon
 import ua.kpi.receptariy.ui.screens.CookbookScreen
@@ -57,17 +62,38 @@ import ua.kpi.receptariy.ui.viewmodel.ReceptariyViewModel
 /** Головна точка входу мобільного застосунку «Рецептарій». */
 class MainActivity : ComponentActivity() {
 
+    private val pendingRoute = mutableStateOf<String?>(null)
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        if (intent.getBooleanExtra(TimerNotificationHelper.EXTRA_OPEN_TIMERS, false)) {
+            pendingRoute.value = Screen.Timers.route
+        }
+
         setContent {
             ReceptariyTheme {
+                val context = LocalContext.current
+                val container = remember(context) { AppContainer.get(context) }
                 val navController = rememberNavController()
-                val viewModel: ReceptariyViewModel = viewModel()
+                val viewModel: ReceptariyViewModel = viewModel(
+                    factory = ReceptariyViewModel.factory(
+                        repository = container.recipeRepository,
+                        timerScheduler = container.timerScheduler
+                    )
+                )
                 val state by viewModel.uiState.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
+
+                val pending by pendingRoute
+                LaunchedEffect(pending) {
+                    pending?.let { route ->
+                        navController.navigate(route) { launchSingleTop = true }
+                        pendingRoute.value = null
+                    }
+                }
 
                 LaunchedEffect(state.statusMessage) {
                     val message = state.statusMessage
@@ -242,7 +268,12 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     onOpenShopping = { navController.navigate(Screen.ShoppingList.route) },
-                                    onOpenCreateRecipe = { navController.navigate(Screen.RecipeEditor.createRoute()) }
+                                    onOpenCreateRecipe = { navController.navigate(Screen.RecipeEditor.createRoute()) },
+                                    onFetchRandomOnline = {
+                                        viewModel.fetchRandomOnlineRecipe { id ->
+                                            navController.navigate(Screen.RecipeDetail.createRoute(id))
+                                        }
+                                    }
                                 )
                             }
 
@@ -259,6 +290,7 @@ class MainActivity : ComponentActivity() {
                                     onOnlyVideoChange = viewModel::setOnlyWithVideo,
                                     onSortChange = viewModel::setSortOrder,
                                     onResetFilters = viewModel::resetFilters,
+                                    onSearchOnline = viewModel::searchOnlineRecipes,
                                     onOpenRecipe = { id -> navController.navigate(Screen.RecipeDetail.createRoute(id)) },
                                     onToggleFavorite = viewModel::toggleFavorite
                                 )
@@ -313,6 +345,7 @@ class MainActivity : ComponentActivity() {
                                 val recipe = state.allRecipes.firstOrNull { it.id == recipeId }
                                 RecipeDetailScreen(
                                     recipe = recipe,
+                                    savedNote = state.recipeNotes[recipeId].orEmpty(),
                                     onBack = { navController.popBackStack() },
                                     onToggleFavorite = { viewModel.toggleFavorite(recipeId) },
                                     onStartCookingMode = { srv ->
@@ -324,6 +357,7 @@ class MainActivity : ComponentActivity() {
                                     onStartStepTimer = { label, seconds ->
                                         viewModel.addAndStartTimer(label, seconds, recipeId)
                                     },
+                                    onSaveNote = { text -> viewModel.saveRecipeNote(recipeId, text) },
                                     onEditRecipe = {
                                         navController.navigate(Screen.RecipeEditor.createRoute(recipeId))
                                     },
@@ -382,6 +416,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(TimerNotificationHelper.EXTRA_OPEN_TIMERS, false)) {
+            pendingRoute.value = Screen.Timers.route
         }
     }
 }

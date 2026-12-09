@@ -7,7 +7,10 @@ const keys = [
   "sequence-cooking",
   "class-models",
   "class-architecture",
-  "navigation-diagram"
+  "navigation-diagram",
+  "er-local-db",
+  "data-sync-flow",
+  "server-architecture"
 ];
 
 const diagrams = {};

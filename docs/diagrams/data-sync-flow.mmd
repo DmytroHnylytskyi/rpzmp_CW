@@ -1,0 +1,12 @@
+flowchart LR
+    UI["Compose UI\n(Головна, Пошук, Деталі, Таймери)"] --> VM["ReceptariyViewModel\n(StateFlow + viewModelScope)"]
+    VM --> Repo["OfflineFirstRecipeRepository\n(Єдине джерело істини)"]
+    VM --> Work["WorkManagerTimerScheduler\n(Фонові сповіщення таймера)"]
+
+    Repo --> Room[("Room SQLite\nReceptariyDatabase")]
+    Repo --> DS[("Preferences DataStore\nUserSettingsStorage")]
+    Repo --> Net["AndroidNetworkMonitor\n(ConnectivityManager)"]
+    Repo --> Remote["RetrofitMealDbDataSource\n(OkHttp3 + Gson)"]
+
+    Remote -->|"HTTPS GET"| MealDB["TheMealDB REST API\n(search.php / random.php)"]
+    Work --> Notif["NotificationManagerCompat\n(Канал: Кухонні таймери)"]

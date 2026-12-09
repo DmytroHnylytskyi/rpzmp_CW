@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +53,8 @@ fun DiscoverScreen(
     onToggleFavorite: (String) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenShopping: () -> Unit,
-    onOpenCreateRecipe: () -> Unit
+    onOpenCreateRecipe: () -> Unit,
+    onFetchRandomOnline: () -> Unit
 ) {
     val visibleRecipes = if (state.selectedDiscoverCategory == null) {
         state.allRecipes
@@ -79,8 +81,10 @@ fun DiscoverScreen(
             item {
                 FeaturedRecipeBanner(
                     recipe = featured,
+                    isLoading = state.isRemoteLoading,
                     onOpenRecipe = { onOpenRecipe(featured.id) },
-                    onOpenSearch = onOpenSearch
+                    onOpenSearch = onOpenSearch,
+                    onFetchRandomOnline = onFetchRandomOnline
                 )
             }
         }
@@ -239,8 +243,10 @@ private fun MetricTile(
 @Composable
 private fun FeaturedRecipeBanner(
     recipe: Recipe,
+    isLoading: Boolean,
     onOpenRecipe: () -> Unit,
-    onOpenSearch: () -> Unit
+    onOpenSearch: () -> Unit,
+    onFetchRandomOnline: () -> Unit
 ) {
     Card(
         shape = MaterialTheme.shapes.large,
@@ -311,6 +317,33 @@ private fun FeaturedRecipeBanner(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Пошук", color = MaterialTheme.colorScheme.onSurface)
                 }
+            }
+            OutlinedButton(
+                onClick = onFetchRandomOnline,
+                enabled = !isLoading,
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.height(16.dp).width(16.dp)
+                    )
+                } else {
+                    VectorIcon(
+                        resId = R.drawable.ic_cloud_sync,
+                        contentDescription = null,
+                        size = 16.dp,
+                        tint = MaterialTheme.colorScheme.secondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (isLoading) "Завантаження з TheMealDB..." else "Випадковий рецепт із TheMealDB API",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
