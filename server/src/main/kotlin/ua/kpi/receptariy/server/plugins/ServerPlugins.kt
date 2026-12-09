@@ -102,11 +102,11 @@ fun Application.configureBaseRouting(config: ServerConfig) {
                     HealthResponse(
                         status = "OK",
                         service = "Receptariy Backend",
-                        version = "1.0.0-arch",
+                        version = "1.0.0",
                         storageEngine = if (config.databaseUrl.contains("postgres", ignoreCase = true)) {
-                            "PostgreSQL"
+                            "PostgreSQL (Exposed)"
                         } else {
-                            "SQLite"
+                            "SQLite (Exposed)"
                         },
                         timestampMs = System.currentTimeMillis()
                     )

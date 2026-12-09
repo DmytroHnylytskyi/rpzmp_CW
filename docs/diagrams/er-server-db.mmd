@@ -1,0 +1,83 @@
+erDiagram
+    USERS {
+        TEXT id PK
+        TEXT display_name
+        TEXT email UK
+        TEXT password_hash
+        LONG created_at_ms
+    }
+
+    RECIPES {
+        TEXT id PK
+        TEXT owner_id FK
+        TEXT title
+        TEXT category
+        TEXT cuisine
+        TEXT difficulty
+        INT default_servings
+        INT calories_per_serving
+        TEXT image_url
+        TEXT video_url
+        LONG updated_at_ms
+    }
+
+    RECIPE_INGREDIENTS {
+        TEXT id PK
+        TEXT recipe_id FK
+        INT sort_order
+        TEXT name
+        DOUBLE amount
+        TEXT unit
+        TEXT group_name
+    }
+
+    RECIPE_STEPS {
+        TEXT id PK
+        TEXT recipe_id FK
+        INT step_number
+        TEXT title
+        TEXT instruction
+        INT timer_seconds
+    }
+
+    FAVORITES {
+        TEXT user_id PK,FK
+        TEXT recipe_id PK
+        LONG created_at_ms
+    }
+
+    USER_PREFERENCES {
+        TEXT user_id PK,FK
+        TEXT preferred_diet
+        TEXT excluded_ingredients_json
+        TEXT favorite_cuisines_json
+        INT default_servings
+        BOOL timer_notifications_enabled
+    }
+
+    SHOPPING_ITEMS {
+        TEXT id PK
+        TEXT user_id FK
+        TEXT name
+        DOUBLE amount
+        TEXT unit
+        BOOL is_checked
+    }
+
+    RECIPE_REVIEWS {
+        TEXT id PK
+        TEXT recipe_id
+        TEXT user_id FK
+        TEXT author_name
+        INT rating
+        TEXT comment
+        LONG created_at_ms
+    }
+
+    USERS ||--o{ RECIPES : "створює (CASCADE)"
+    RECIPES ||--|{ RECIPE_INGREDIENTS : "містить (CASCADE)"
+    RECIPES ||--|{ RECIPE_STEPS : "складається з (CASCADE)"
+    USERS ||--o{ FAVORITES : "зберігає (CASCADE)"
+    USERS ||--o| USER_PREFERENCES : "налаштовує (CASCADE)"
+    USERS ||--o{ SHOPPING_ITEMS : "планує (CASCADE)"
+    USERS ||--o{ RECIPE_REVIEWS : "оцінює (CASCADE)"

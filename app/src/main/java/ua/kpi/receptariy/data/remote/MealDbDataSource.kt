@@ -138,18 +138,22 @@ object MealDbMapper {
     private fun mapCuisine(raw: String?): String = when (raw?.trim()?.lowercase()) {
         "ukrainian" -> "Українська"
         "italian" -> "Італійська"
-        "french" -> "Французька"
+        "french", "france" -> "Французька"
         "greek" -> "Грецька"
         "japanese" -> "Японська"
-        "chinese", "thai", "vietnamese" -> "Азійська"
+        "chinese", "thai", "vietnamese", "malaysian", "filipino" -> "Азійська"
         "american" -> "Американська"
-        "british" -> "Британська"
+        "canadian" -> "Канадська"
+        "british", "irish" -> "Британська"
         "mexican" -> "Мексиканська"
-        "spanish" -> "Іспанська"
-        "indian" -> "Індійська"
-        "polish" -> "Польська"
-        "turkish", "egyptian", "moroccan" -> "Близькосхідна"
-        else -> raw?.trim().orEmpty().ifBlank { "Міжнародна" }
+        "jamaican" -> "Ямайська"
+        "uruguayan", "argentinian", "brazilian" -> "Латиноамериканська"
+        "spanish", "portuguese" -> "Іспанська"
+        "indian", "india" -> "Індійська"
+        "polish", "croatian", "dutch", "norwegian", "russian" -> "Європейська"
+        "turkish", "egyptian", "moroccan", "tunisian", "syrian" -> "Близькосхідна"
+        "kenyan" -> "Африканська"
+        else -> "Міжнародна"
     }
 
     private fun inferDietaryTags(category: String?, tagsRaw: String?, totalMinutes: Int): Set<DietaryTag> {

@@ -12,6 +12,7 @@
 | `er-local-db.mmd` / `.png` | ER-діаграма локальної реляційної бази даних Room (SQLite) |
 | `data-sync-flow.mmd` / `.png` | Діаграма механізмів отримання та оновлення даних (Offline-First, TheMealDB, WorkManager) |
 | `server-architecture.mmd` / `.png` | Архітектурна діаграма серверного модуля Ktor (`:server`) |
+| `er-server-db.mmd` / `.png` | ER-діаграма серверної бази даних Exposed/SQLite (8 таблиць) |
 
 ## Оновлення діаграм
 

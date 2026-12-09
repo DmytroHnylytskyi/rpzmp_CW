@@ -20,10 +20,24 @@
 - **Розділ 7:** Інтеграція сторонніх сервісів — каталог рецептів `TheMealDB REST API`, перегляд відеоінструкцій `YouTube` через `ACTION_VIEW` та фонові сповіщення кухонних таймерів через `WorkManager` і `NotificationCompat`.
 - **Розділ 8:** Проєктування архітектури серверного модуля `:server` (`Ktor 3.1.2` + `Netty`, `PBKDF2WithHmacSHA256`, `JWT HS256`, `StatusPages`, `CORS`, маршрути `/api/health`, `/api/info`, `/api/session/check` і контракти репозиторіїв).
 
-## Збірка та тестування
+## Етап 3 (розділи 9–10)
+
+- **Розділ 9:** Серверна база даних `Exposed 0.58.0 + SQLite JDBC` (8 таблиць із каскадними зв'язками), повний набір REST-ендпоінтів (`/api/auth/*`, `/api/recipes/*`, `/api/favorites`, `/api/preferences`, `/api/shopping-list`, `/api/recipes/{id}/reviews`), двостороння клієнтська синхронізація `ServerSyncManager` та вкладка «Нотатки» у книзі рецептів.
+- **Розділ 10:** Модульне, інтеграційне та UI-тестування (`:app` + `:server` + Compose UI тест на реальному пристрої Android), контейнеризація сервера (`server/Dockerfile`, `docker-compose.yml`).
+
+## Збірка, запуск сервера та тестування
 
 ```bash
 ./gradlew :app:testDebugUnitTest :server:test
-./gradlew :app:assembleDebug
-./gradlew :app:lintDebug
+./gradlew :app:assembleDebug :app:lintDebug
+./gradlew :app:connectedDebugAndroidTest
+./gradlew :server:run
 ```
+
+Для запуску сервера на фізичному телефоні через USB:
+
+```bash
+adb reverse tcp:8080 tcp:8080
+```
+
+Після цього в профілі застосунку слід вказати адресу `http://127.0.0.1:8080/`.

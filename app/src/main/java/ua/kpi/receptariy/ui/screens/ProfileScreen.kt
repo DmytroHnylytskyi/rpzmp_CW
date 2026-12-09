@@ -21,6 +21,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,9 +30,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import ua.kpi.receptariy.R
 import ua.kpi.receptariy.data.model.DietaryTag
@@ -40,19 +44,28 @@ import ua.kpi.receptariy.ui.components.ReceptariyTextField
 import ua.kpi.receptariy.ui.components.VectorIcon
 import ua.kpi.receptariy.ui.viewmodel.ReceptariyUiState
 
-/** Екран профілю користувача, дієтичних уподобань та параметрів серверної синхронізації. */
+/** Екран профілю користувача, дієтичних уподобань та серверної автентифікації й синхронізації. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     state: ReceptariyUiState,
     onUpdatePreferences: (UserPreferences) -> Unit,
     onUpdateProfile: (UserProfile) -> Unit,
+    onCheckServerHealth: (String) -> Unit,
+    onRegisterOnServer: (String, String, String, String) -> Unit,
+    onLoginOnServer: (String, String, String) -> Unit,
+    onSyncWithServer: () -> Unit,
+    onLogoutFromServer: () -> Unit,
     onOpenShoppingList: () -> Unit
 ) {
     val prefs = state.preferences
     val profile = state.profile
     var displayName by remember(profile.displayName) { mutableStateOf(profile.displayName) }
     var serverUrl by remember(profile.serverUrl) { mutableStateOf(profile.serverUrl) }
+    var authIsRegister by rememberSaveable { mutableStateOf(true) }
+    var authName by rememberSaveable { mutableStateOf("Дмитро Гнилицький") }
+    var authEmail by rememberSaveable { mutableStateOf("") }
+    var authPassword by rememberSaveable { mutableStateOf("") }
     var excludedInput by remember { mutableStateOf("") }
 
     LazyColumn(
@@ -82,7 +95,12 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Стан підключення: ${profile.syncState.title}",
+                                text = buildString {
+                                    append("Стан: ${profile.syncState.title}")
+                                    if (profile.email.isNotBlank()) {
+                                        append(" · ${profile.email}")
+                                    }
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -96,7 +114,7 @@ fun ProfileScreen(
                     ReceptariyTextField(
                         value = serverUrl,
                         onValueChange = { serverUrl = it },
-                        label = "Адреса сервера синхронізації",
+                        label = "Адреса сервера Ktor",
                         leadingIconRes = R.drawable.ic_cloud_sync
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -116,15 +134,163 @@ fun ProfileScreen(
                             ),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Зберегти профіль")
+                            Text("Зберегти")
                         }
                         OutlinedButton(
-                            onClick = onOpenShoppingList,
+                            onClick = { onCheckServerHealth(serverUrl) },
+                            enabled = !state.isRemoteLoading,
                             shape = MaterialTheme.shapes.small,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Покупки (${state.uncheckedShoppingCount})", color = MaterialTheme.colorScheme.onSurface)
+                            Text("Перевірити API", color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onOpenShoppingList,
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        VectorIcon(R.drawable.ic_shopping_bag, null, size = 16.dp, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Список покупок (${state.uncheckedShoppingCount})", color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        VectorIcon(R.drawable.ic_cloud_sync, null, size = 20.dp, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            text = "Синхронізація із сервером Ktor",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    if (profile.isAuthenticated) {
+                        Text(
+                            text = "Обліковий запис: ${profile.displayName} (${profile.email})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        state.lastSyncSummary?.let { summary ->
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "Остання синхронізація · $summary",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = onSyncWithServer,
+                                enabled = !state.isRemoteLoading,
+                                shape = MaterialTheme.shapes.small,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(if (state.isRemoteLoading) "Синхронізація..." else "Синхронізувати")
+                            }
+                            OutlinedButton(
+                                onClick = onLogoutFromServer,
+                                enabled = !state.isRemoteLoading,
+                                shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            ) {
+                                Text("Вийти", color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    } else {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ProfileChoiceChip(
+                                label = "Реєстрація",
+                                selected = authIsRegister,
+                                onClick = { authIsRegister = true }
+                            )
+                            ProfileChoiceChip(
+                                label = "Вхід",
+                                selected = !authIsRegister,
+                                onClick = { authIsRegister = false }
+                            )
+                        }
+                        if (authIsRegister) {
+                            ReceptariyTextField(
+                                value = authName,
+                                onValueChange = { authName = it },
+                                label = "Ім'я для акаунту"
+                            )
+                        }
+                        ReceptariyTextField(
+                            value = authEmail,
+                            onValueChange = { authEmail = it },
+                            label = "Електронна пошта",
+                            placeholder = "student@kpi.ua"
+                        )
+                        OutlinedTextField(
+                            value = authPassword,
+                            onValueChange = { authPassword = it },
+                            label = { Text("Пароль (від 6 символів)") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            shape = MaterialTheme.shapes.small,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                if (authIsRegister) {
+                                    onRegisterOnServer(serverUrl, authName, authEmail, authPassword)
+                                } else {
+                                    onLoginOnServer(serverUrl, authEmail, authPassword)
+                                }
+                            },
+                            enabled = !state.isRemoteLoading && authEmail.isNotBlank() && authPassword.length >= 6,
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                when {
+                                    state.isRemoteLoading -> "Виконання запиту..."
+                                    authIsRegister -> "Зареєструватися та синхронізувати"
+                                    else -> "Увійти та синхронізувати"
+                                }
+                            )
                         }
                     }
                 }

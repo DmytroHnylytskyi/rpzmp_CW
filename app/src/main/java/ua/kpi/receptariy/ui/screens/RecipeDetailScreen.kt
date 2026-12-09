@@ -399,7 +399,11 @@ fun RecipeDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Крок ${step.stepNumber}. ${step.title}",
+                            text = if (step.title.startsWith("Етап ")) {
+                                "Крок ${step.stepNumber}"
+                            } else {
+                                "Крок ${step.stepNumber}. ${step.title}"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)

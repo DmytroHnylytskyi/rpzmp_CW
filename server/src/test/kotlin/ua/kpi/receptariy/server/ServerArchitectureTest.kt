@@ -14,14 +14,18 @@ import org.junit.Test
 import ua.kpi.receptariy.server.config.ServerConfig
 import ua.kpi.receptariy.server.security.JwtTokenService
 import ua.kpi.receptariy.server.security.PasswordHasher
+import java.io.File
 
 /** Тести серверної архітектури Ktor, криптографічного хешування та JWT-автентифікації. */
 class ServerArchitectureTest {
 
-    private val testConfig = ServerConfig(
-        jwtSecret = "test-secret-receptariy-2026",
-        databaseUrl = "jdbc:sqlite:test_arch.db"
-    )
+    private fun testConfig(): ServerConfig {
+        val dbFile = File.createTempFile("receptariy_arch_test_", ".db").apply { deleteOnExit() }
+        return ServerConfig(
+            jwtSecret = "test-secret-receptariy-2026",
+            databaseUrl = "jdbc:sqlite:${dbFile.absolutePath}"
+        )
+    }
 
     @Test
     fun passwordHasherProducesSaltedHashAndVerifiesCorrectly() {
@@ -34,7 +38,7 @@ class ServerArchitectureTest {
 
     @Test
     fun jwtTokenServiceGeneratesVerifiableToken() {
-        val service = JwtTokenService(testConfig)
+        val service = JwtTokenService(testConfig())
         val token = service.generateToken("user-1", "chef@kpi.ua")
         val decoded = service.verifier.verify(token)
         assertEquals("user-1", decoded.getClaim(JwtTokenService.CLAIM_USER_ID).asString())
@@ -43,13 +47,14 @@ class ServerArchitectureTest {
 
     @Test
     fun healthAndInfoEndpointsRespondWithExpectedMetadata() = testApplication {
+        val cfg = testConfig()
         application {
-            receptariyServerModule(testConfig)
+            receptariyServerModule(cfg)
         }
         val health = client.get("/api/health")
         assertEquals(HttpStatusCode.OK, health.status)
         assertTrue(health.bodyAsText().contains("\"status\": \"OK\""))
-        assertTrue(health.bodyAsText().contains("\"storageEngine\": \"SQLite\""))
+        assertTrue(health.bodyAsText().contains("SQLite"))
 
         val info = client.get("/api/info")
         assertEquals(HttpStatusCode.OK, info.status)
@@ -58,13 +63,14 @@ class ServerArchitectureTest {
 
     @Test
     fun protectedSessionEndpointRejectsMissingTokenAndAcceptsValidJwt() = testApplication {
+        val cfg = testConfig()
         application {
-            receptariyServerModule(testConfig)
+            receptariyServerModule(cfg)
         }
         val unauthorized = client.get("/api/session/check")
         assertEquals(HttpStatusCode.Unauthorized, unauthorized.status)
 
-        val token = JwtTokenService(testConfig).generateToken("u-42", "student@kpi.ua")
+        val token = JwtTokenService(cfg).generateToken("u-42", "student@kpi.ua")
         val authorized = client.get("/api/session/check") {
             header(HttpHeaders.Authorization, "Bearer $token")
         }

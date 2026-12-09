@@ -30,7 +30,15 @@ import ua.kpi.receptariy.data.model.UserPreferences
 import ua.kpi.receptariy.data.model.UserProfile
 import ua.kpi.receptariy.data.notifications.NoOpTimerScheduler
 import ua.kpi.receptariy.data.notifications.TimerNotificationScheduler
+import ua.kpi.receptariy.data.remote.NoOpServerSyncCoordinator
+import ua.kpi.receptariy.data.remote.ServerSyncCoordinator
 import java.util.UUID
+
+/** Пара рецепта та збереженої особистої нотатки користувача. */
+data class RecipeNoteItem(
+    val recipe: Recipe,
+    val noteText: String
+)
 
 /** Агрегований незмінний стан інтерфейсу застосунку. */
 data class ReceptariyUiState(
@@ -38,6 +46,7 @@ data class ReceptariyUiState(
     val filteredRecipes: List<Recipe> = emptyList(),
     val favoriteRecipes: List<Recipe> = emptyList(),
     val userRecipes: List<Recipe> = emptyList(),
+    val notedRecipes: List<RecipeNoteItem> = emptyList(),
     val quickRecipes: List<Recipe> = emptyList(),
     val availableCuisines: List<String> = emptyList(),
     val recipeNotes: Map<String, String> = emptyMap(),
@@ -48,6 +57,7 @@ data class ReceptariyUiState(
     val preferences: UserPreferences = UserPreferences(),
     val profile: UserProfile = UserProfile(),
     val isRemoteLoading: Boolean = false,
+    val lastSyncSummary: String? = null,
     val statusMessage: String? = null
 ) {
     val activeTimersCount: Int
@@ -57,16 +67,18 @@ data class ReceptariyUiState(
         get() = shoppingList.count { !it.isChecked }
 }
 
-/** Модель подання для керування каталогом рецептів, зовнішнім API, таймерами та профілем. */
+/** Модель подання для керування каталогом рецептів, зовнішнім API, синхронізацією та профілем. */
 class ReceptariyViewModel(
     private val repository: RecipeRepository = InMemoryRecipeRepository(),
-    private val timerScheduler: TimerNotificationScheduler = NoOpTimerScheduler
+    private val timerScheduler: TimerNotificationScheduler = NoOpTimerScheduler,
+    private val syncCoordinator: ServerSyncCoordinator = NoOpServerSyncCoordinator
 ) : ViewModel() {
 
     private val discoverCategoryFlow = MutableStateFlow<RecipeCategory?>(null)
     private val filterFlow = MutableStateFlow(RecipeFilterState())
     private val timersFlow = MutableStateFlow(defaultTimers())
     private val loadingFlow = MutableStateFlow(false)
+    private val lastSyncSummaryFlow = MutableStateFlow<String?>(null)
     private val statusMessageFlow = MutableStateFlow<String?>(null)
 
     private val baseDataFlow = combine(
@@ -91,14 +103,20 @@ class ReceptariyViewModel(
 
     val uiState: StateFlow<ReceptariyUiState> = combine(
         baseDataFlow,
-        uiControlsFlow
-    ) { base, controls ->
+        uiControlsFlow,
+        lastSyncSummaryFlow
+    ) { base, controls, syncSummary ->
         val filtered = RecipeFilterEngine.apply(base.recipes, controls.filter, base.preferences)
+        val noted = base.recipes.mapNotNull { recipe ->
+            val note = base.notes[recipe.id]?.trim().orEmpty()
+            if (note.isNotEmpty()) RecipeNoteItem(recipe, note) else null
+        }
         ReceptariyUiState(
             allRecipes = base.recipes,
             filteredRecipes = filtered,
             favoriteRecipes = base.recipes.filter { it.isFavorite },
             userRecipes = base.recipes.filter { it.isUserCreated },
+            notedRecipes = noted,
             quickRecipes = base.recipes.filter { it.totalTimeMinutes <= 30 },
             availableCuisines = SeedRecipeCatalog.availableCuisines(base.recipes),
             recipeNotes = base.notes,
@@ -109,6 +127,7 @@ class ReceptariyViewModel(
             preferences = base.preferences,
             profile = base.profile,
             isRemoteLoading = controls.isLoading,
+            lastSyncSummary = syncSummary,
             statusMessage = controls.statusMessage
         )
     }.stateIn(
@@ -371,6 +390,82 @@ class ReceptariyViewModel(
         }
     }
 
+    fun checkServerHealth(serverUrl: String) {
+        viewModelScope.launch {
+            loadingFlow.value = true
+            val result = syncCoordinator.checkHealth(serverUrl)
+            loadingFlow.value = false
+            result.fold(
+                onSuccess = { msg -> statusMessageFlow.value = msg },
+                onFailure = { err ->
+                    statusMessageFlow.value = err.message ?: "Сервер синхронізації недоступний"
+                }
+            )
+        }
+    }
+
+    fun registerOnServer(serverUrl: String, displayName: String, email: String, password: String) {
+        viewModelScope.launch {
+            loadingFlow.value = true
+            val result = syncCoordinator.register(serverUrl, displayName, email, password)
+            loadingFlow.value = false
+            result.fold(
+                onSuccess = { summary ->
+                    val desc = "Рецептів: ${summary.recipesSynced} · Обране: ${summary.favoritesSynced} · Покупки: ${summary.shoppingItemsSynced}"
+                    lastSyncSummaryFlow.value = desc
+                    statusMessageFlow.value = "Акаунт створено та синхронізовано із сервером"
+                },
+                onFailure = { err ->
+                    statusMessageFlow.value = err.message ?: "Помилка реєстрації на сервері"
+                }
+            )
+        }
+    }
+
+    fun loginOnServer(serverUrl: String, email: String, password: String) {
+        viewModelScope.launch {
+            loadingFlow.value = true
+            val result = syncCoordinator.login(serverUrl, email, password)
+            loadingFlow.value = false
+            result.fold(
+                onSuccess = { summary ->
+                    val desc = "Рецептів: ${summary.recipesSynced} · Обране: ${summary.favoritesSynced} · Покупки: ${summary.shoppingItemsSynced}"
+                    lastSyncSummaryFlow.value = desc
+                    statusMessageFlow.value = "Вхід виконано та дані синхронізовано"
+                },
+                onFailure = { err ->
+                    statusMessageFlow.value = err.message ?: "Помилка входу на сервер"
+                }
+            )
+        }
+    }
+
+    fun syncWithServer() {
+        viewModelScope.launch {
+            loadingFlow.value = true
+            val result = syncCoordinator.syncNow()
+            loadingFlow.value = false
+            result.fold(
+                onSuccess = { summary ->
+                    val desc = "Рецептів: ${summary.recipesSynced} · Обране: ${summary.favoritesSynced} · Покупки: ${summary.shoppingItemsSynced}"
+                    lastSyncSummaryFlow.value = desc
+                    statusMessageFlow.value = "Синхронізацію успішно завершено"
+                },
+                onFailure = { err ->
+                    statusMessageFlow.value = err.message ?: "Не вдалося синхронізувати дані"
+                }
+            )
+        }
+    }
+
+    fun logoutFromServer() {
+        viewModelScope.launch {
+            syncCoordinator.logout()
+            lastSyncSummaryFlow.value = null
+            statusMessageFlow.value = "Виконано вихід, активовано локальний режим"
+        }
+    }
+
     fun clearStatusMessage() {
         statusMessageFlow.value = null
     }
@@ -429,11 +524,12 @@ class ReceptariyViewModel(
     companion object {
         fun factory(
             repository: RecipeRepository,
-            timerScheduler: TimerNotificationScheduler
+            timerScheduler: TimerNotificationScheduler,
+            syncCoordinator: ServerSyncCoordinator = NoOpServerSyncCoordinator
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                ReceptariyViewModel(repository, timerScheduler) as T
+                ReceptariyViewModel(repository, timerScheduler, syncCoordinator) as T
         }
 
         private fun defaultTimers(): List<CookingTimer> = listOf(

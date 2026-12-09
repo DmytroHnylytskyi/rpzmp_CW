@@ -18,3 +18,7 @@ local.properties
 # Kotlin build cache та локальні налаштування IDE
 .kotlin/
 /.idea/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

@@ -10,7 +10,8 @@ const keys = [
   "navigation-diagram",
   "er-local-db",
   "data-sync-flow",
-  "server-architecture"
+  "server-architecture",
+  "er-server-db"
 ];
 
 const diagrams = {};

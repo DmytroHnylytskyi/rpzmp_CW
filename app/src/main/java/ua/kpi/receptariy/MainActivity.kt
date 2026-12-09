@@ -81,7 +81,8 @@ class MainActivity : ComponentActivity() {
                 val viewModel: ReceptariyViewModel = viewModel(
                     factory = ReceptariyViewModel.factory(
                         repository = container.recipeRepository,
-                        timerScheduler = container.timerScheduler
+                        timerScheduler = container.timerScheduler,
+                        syncCoordinator = container.syncCoordinator
                     )
                 )
                 val state by viewModel.uiState.collectAsState()
@@ -322,6 +323,11 @@ class MainActivity : ComponentActivity() {
                                     state = state,
                                     onUpdatePreferences = viewModel::updatePreferences,
                                     onUpdateProfile = viewModel::updateProfile,
+                                    onCheckServerHealth = viewModel::checkServerHealth,
+                                    onRegisterOnServer = viewModel::registerOnServer,
+                                    onLoginOnServer = viewModel::loginOnServer,
+                                    onSyncWithServer = viewModel::syncWithServer,
+                                    onLogoutFromServer = viewModel::logoutFromServer,
                                     onOpenShoppingList = { navController.navigate(Screen.ShoppingList.route) }
                                 )
                             }

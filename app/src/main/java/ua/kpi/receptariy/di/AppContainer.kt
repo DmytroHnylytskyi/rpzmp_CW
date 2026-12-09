@@ -13,6 +13,10 @@ import ua.kpi.receptariy.data.remote.AndroidNetworkMonitor
 import ua.kpi.receptariy.data.remote.NetworkAvailabilityProvider
 import ua.kpi.receptariy.data.remote.RemoteMealDataSource
 import ua.kpi.receptariy.data.remote.RetrofitMealDbDataSource
+import ua.kpi.receptariy.data.remote.RetrofitServerApiClient
+import ua.kpi.receptariy.data.remote.ServerApiClient
+import ua.kpi.receptariy.data.remote.ServerSyncCoordinator
+import ua.kpi.receptariy.data.remote.ServerSyncManager
 
 /** Контейнер залежностей (Service Locator) клієнтської частини застосунку. */
 class AppContainer private constructor(context: Context) {
@@ -23,6 +27,7 @@ class AppContainer private constructor(context: Context) {
     val settingsStorage: UserSettingsStorage = DataStoreUserSettingsStorage(appContext)
     val networkMonitor: NetworkAvailabilityProvider = AndroidNetworkMonitor(appContext)
     val mealDbDataSource: RemoteMealDataSource = RetrofitMealDbDataSource.create()
+    val serverApiClient: ServerApiClient = RetrofitServerApiClient()
     val timerScheduler: TimerNotificationScheduler = WorkManagerTimerScheduler(appContext)
 
     val recipeRepository: RecipeRepository = OfflineFirstRecipeRepository(
@@ -32,6 +37,12 @@ class AppContainer private constructor(context: Context) {
         settingsStorage = settingsStorage,
         remoteDataSource = mealDbDataSource,
         networkProvider = networkMonitor
+    )
+
+    val syncCoordinator: ServerSyncCoordinator = ServerSyncManager(
+        apiClient = serverApiClient,
+        repository = recipeRepository,
+        settingsStorage = settingsStorage
     )
 
     init {
