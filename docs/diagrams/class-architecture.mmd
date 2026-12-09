@@ -1,0 +1,64 @@
+classDiagram
+    class MainActivity {
+        +onCreate(savedInstanceState)
+    }
+
+    class Screen {
+        <<sealed>>
+        +String route
+    }
+
+    class ReceptariyViewModel {
+        +StateFlow~ReceptariyUiState~ uiState
+        +selectDiscoverCategory(category)
+        +updateSearchQuery(query)
+        +setFilterCategory(category)
+        +toggleFavorite(recipeId)
+        +saveUserRecipe(recipe)
+        +deleteUserRecipe(recipeId)
+        +addIngredientsToShopping(items)
+        +toggleShoppingItem(itemId)
+        +addAndStartTimer(label, seconds, recipeId)
+        +toggleTimerPause(timerId)
+        +resetTimer(timerId)
+        +updatePreferences(prefs)
+    }
+
+    class PortionScaler {
+        <<object>>
+        +scaleAmount(baseAmount, baseServings, targetServings) Double
+        +formatAmount(amount) String
+        +scaleIngredients(ingredients, baseServings, targetServings) List~Ingredient~
+    }
+
+    class RecipeFilterEngine {
+        <<object>>
+        +apply(recipes, filter, preferences) List~Recipe~
+    }
+
+    class RecipeValidator {
+        <<object>>
+        +validateRecipeDraft(title, servings, prepMin, cookMin, ingredients, steps) ValidationResult
+    }
+
+    class SeedRecipeCatalog {
+        <<object>>
+        +initialRecipes() List~Recipe~
+        +availableCuisines() List~String~
+    }
+
+    class RecipeRepository {
+        <<interface>>
+        +observeRecipes() Flow~List~
+        +toggleFavorite(recipeId)
+        +upsertRecipe(recipe)
+        +deleteRecipe(recipeId)
+    }
+
+    MainActivity --> Screen : маршрутизація
+    MainActivity --> ReceptariyViewModel : спостереження стану
+    ReceptariyViewModel --> RecipeRepository : запити даних
+    ReceptariyViewModel --> RecipeFilterEngine : фільтрація
+    ReceptariyViewModel --> PortionScaler : перерахунок порцій
+    ReceptariyViewModel --> RecipeValidator : валідація форм
+    RecipeRepository ..> SeedRecipeCatalog : початковий каталог

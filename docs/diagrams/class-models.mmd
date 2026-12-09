@@ -1,0 +1,120 @@
+classDiagram
+    class Recipe {
+        +String id
+        +String title
+        +String subtitle
+        +String description
+        +RecipeCategory category
+        +String cuisine
+        +DifficultyLevel difficulty
+        +Int prepTimeMinutes
+        +Int cookTimeMinutes
+        +Int defaultServings
+        +Int caloriesPerServing
+        +Int proteinGrams
+        +Int fatGrams
+        +Int carbsGrams
+        +String imageUrl
+        +String videoUrl
+        +String sourceName
+        +String sourceUrl
+        +Boolean isFavorite
+        +Boolean isUserCreated
+        +Double rating
+        +Set~DietaryTag~ dietaryTags
+        +List~Ingredient~ ingredients
+        +List~CookingStep~ steps
+        +totalTimeMinutes() Int
+    }
+
+    class Ingredient {
+        +String id
+        +String name
+        +Double amount
+        +String unit
+        +IngredientGroup group
+        +Boolean isOptional
+    }
+
+    class CookingStep {
+        +Int stepNumber
+        +String title
+        +String instruction
+        +Int timerSeconds
+        +String tip
+    }
+
+    class RecipeCategory {
+        <<enumeration>>
+        BREAKFAST
+        SOUP
+        MAIN_COURSE
+        PASTA
+        SALAD
+        DESSERT
+        DRINK
+    }
+
+    class DifficultyLevel {
+        <<enumeration>>
+        EASY
+        MEDIUM
+        HARD
+    }
+
+    class DietaryTag {
+        <<enumeration>>
+        VEGETARIAN
+        VEGAN
+        GLUTEN_FREE
+        DAIRY_FREE
+        HIGH_PROTEIN
+        QUICK_MEAL
+    }
+
+    class CookingTimer {
+        +String id
+        +String label
+        +String recipeId
+        +Int totalSeconds
+        +Int remainingSeconds
+        +TimerStatus status
+        +progress() Float
+    }
+
+    class ShoppingItem {
+        +String id
+        +String name
+        +Double amount
+        +String unit
+        +IngredientGroup group
+        +String recipeTitle
+        +Boolean isChecked
+    }
+
+    class UserPreferences {
+        +DietaryTag preferredDiet
+        +Set~String~ excludedIngredients
+        +Set~String~ favoriteCuisines
+        +Int defaultServings
+        +Boolean timerNotificationsEnabled
+        +Boolean keepScreenOnWhileCooking
+    }
+
+    class UserProfile {
+        +String id
+        +String displayName
+        +String email
+        +Boolean isAuthenticated
+        +String serverUrl
+        +SyncState syncState
+    }
+
+    Recipe "1" *-- "1..*" Ingredient : містить
+    Recipe "1" *-- "1..*" CookingStep : містить
+    Recipe --> RecipeCategory : категорія
+    Recipe --> DifficultyLevel : складність
+    Recipe --> DietaryTag : дієтичні теги
+    CookingTimer ..> Recipe : прив'язка
+    ShoppingItem ..> Ingredient : формується з
+    UserProfile "1" *-- "1" UserPreferences : налаштування

@@ -1,0 +1,36 @@
+sequenceDiagram
+    actor User as Користувач
+    participant UI as Екран інтерфейсу
+    participant VM as ReceptariyViewModel
+    participant Repo as RecipeRepository
+    participant Room as Локальна БД (Room)
+    participant API as TheMealDB API
+    participant Server as Сервер (Ktor)
+
+    User->>UI: Вводить запит або інгредієнт
+    UI->>VM: updateSearchQuery(query)
+    VM->>Repo: searchOnlineAndCache(query)
+    Repo->>Room: observeAllWithDetails()
+    Room-->>Repo: Локальні рецепти
+    Repo->>API: GET /search.php?s=query
+    API-->>Repo: JSON-перелік рецептів
+    Repo->>Room: upsertRecipe(recipe)
+    Repo-->>VM: Flow<List<Recipe>>
+    VM-->>UI: Оновлення списку карток
+
+    User->>UI: Відкриває картку рецепта та змінює порції
+    UI->>VM: setServings(recipeId, targetServings)
+    VM-->>UI: Перераховані кількості інгредієнтів
+
+    User->>UI: Додає рецепт в обране
+    UI->>VM: toggleFavorite(recipeId)
+    VM->>Repo: toggleFavorite(recipeId)
+    Repo->>Room: toggleFavorite(recipeId)
+    Repo->>Server: PUT /api/favorites (JWT)
+    Server-->>Repo: 200 OK (синхронізовано)
+    Repo-->>VM: Оновлений стан обраного
+    VM-->>UI: Активна позначка обраного
+
+    User->>UI: Запускає таймер кроку приготування
+    UI->>VM: addAndStartTimer(label, durationSec, recipeId)
+    VM-->>UI: Зворотний відлік та сповіщення після завершення

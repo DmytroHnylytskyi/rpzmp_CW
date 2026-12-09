@@ -1,0 +1,23 @@
+flowchart LR
+    Start(["Точка входу\nMainActivity"]) --> BottomBar["Нижня панель навігації"]
+
+    BottomBar --> Discover["Головна\n(discover)"]
+    BottomBar --> Search["Пошук\n(search)"]
+    BottomBar --> Cookbook["Книга рецептів\n(cookbook)"]
+    BottomBar --> Timers["Таймери\n(timers)"]
+    BottomBar --> Profile["Профіль\n(profile)"]
+
+    Discover --> Detail["Деталі рецепта\n(recipe_detail/{recipeId})"]
+    Search --> Detail
+    Cookbook --> Detail
+
+    Detail --> Cooking["Режим приготування\n(cooking_mode/{recipeId}/{servings})"]
+    Detail --> EditRecipe["Редагування рецепта\n(recipe_editor?recipeId={recipeId})"]
+    Detail --> Shopping["Список покупок\n(shopping_list)"]
+    Detail --> Timers
+
+    Cooking --> Timers
+
+    Cookbook --> CreateRecipe["Створення рецепта\n(recipe_editor)"]
+    Cookbook --> Shopping
+    Profile --> Shopping

@@ -1,0 +1,50 @@
+flowchart TB
+    subgraph AndroidApp["Мобільний застосунок Android (модуль :app)"]
+        subgraph UILayer["Шар подання (Jetpack Compose)"]
+            Screens["Екрани інтерфейсу\n(Головна, Пошук, Деталі,\nПриготування, Книга, Таймери, Профіль)"]
+            Nav["Модуль навігації\n(Navigation Compose)"]
+            Theme["Дизайн-система\n(Material 3, SVG-іконки)"]
+        end
+
+        subgraph StateLayer["Шар управління станом (MVVM)"]
+            VM["ViewModel екранів\n(StateFlow / SharedFlow)"]
+            DomainLogic["Доменна логіка\n(PortionScaler, RecipeFilterEngine, RecipeValidator)"]
+        end
+
+        subgraph DataLayer["Шар доступу до даних"]
+            Repo["Репозиторій\n(RecipeRepository)"]
+            RoomDB[("Локальна БД\nRoom SQLite")]
+            Prefs[("Локальні налаштування\nPreferences DataStore")]
+            NetClient["Мережевий клієнт\n(Retrofit2 + OkHttp + Gson)"]
+        end
+
+        subgraph PlatformLayer["Платформні компоненти Android"]
+            Notif["Служба сповіщень\n(NotificationManager / WorkManager)"]
+            Media["Обробка медіа\n(Coil, YouTube Intent)"]
+        end
+    end
+
+    subgraph ExternalServices["Зовнішні онлайн-сервіси"]
+        MealDB["TheMealDB REST API\n(каталог рецептів і фото)"]
+        YouTube["YouTube\n(відеоінструкції приготування)"]
+    end
+
+    subgraph BackendServer["Серверна частина (модуль :server)"]
+        KtorAPI["REST API сервер\n(Kotlin + Ktor + JWT)"]
+        ServerDB[("Серверна БД\nSQLite (Exposed)")]
+    end
+
+    Screens --> Nav
+    Screens --> Theme
+    Screens --> VM
+    VM --> DomainLogic
+    VM --> Repo
+    Repo --> RoomDB
+    Repo --> Prefs
+    Repo --> NetClient
+    Repo --> Notif
+    Screens --> Media
+    Media --> YouTube
+    NetClient -->|"HTTPS / JSON"| MealDB
+    NetClient -->|"HTTP / JSON + JWT"| KtorAPI
+    KtorAPI --> ServerDB
