@@ -25,4 +25,11 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Receptariy"
-include(":app", ":server")
+include(":server")
+
+// Android-модуль потрібен лише для збірки застосунку. У Docker сервер
+// збирається з -PserverOnly=true, тому :app не підключається і AGP/Android SDK
+// не потрібні.
+if (!gradle.startParameter.projectProperties.containsKey("serverOnly")) {
+    include(":app")
+}
